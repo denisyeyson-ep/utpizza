@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('UTPizza - Seguimiento de Delivery')}"></head>
+<body data-theme="dark">
+<div class="app-layout">
+    <aside class="sidebar p-4 flex flex-col justify-between shrink-0">
+        <div>
+            <div class="sidebar-brand flex items-center gap-3 px-2 py-4">
+                <span class="sidebar-brand-icon text-2xl font-bold">🍕</span>
+                <span class="sidebar-brand-text text-2xl font-bold text-rose-500">UTPizza</span>
+            </div>
+            <div class="sidebar-role-badge mt-2 px-2 py-1 bg-slate-800 text-xs font-semibold rounded text-cyan-400">ROL: TELEFONISTA</div>
+            <nav class="mt-6 space-y-1 text-sm">
+                <a th:href="@{/telefonista/dashboard}"
+                   title="Tomar Pedido"
+                   class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-slate-800 font-medium">
+                    <span class="sidebar-icon">📱</span>
+                    <span class="sidebar-text">Tomar Pedido</span>
+                </a>
+                <a th:href="@{/telefonista/despacho}"
+                   title="Despacho &amp; Asignación"
+                   class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-slate-800 font-medium">
+                    <span class="sidebar-icon">🚀</span>
+                    <span class="sidebar-text">Despacho &amp; Asignación</span>
+                </a>
+                <a th:href="@{/telefonista/seguimiento}"
+                   title="Seguimiento"
+                   class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg bg-rose-600 text-white font-medium">
+                    <span class="sidebar-icon">📍</span>
+                    <span class="sidebar-text">Seguimiento</span>
+                </a>
+            </nav>
+        </div>
+        <form th:action="@{/logout}" method="post" class="border-t border-slate-800 pt-4">
+            <button type="submit" title="Cambiar Usuario" class="sidebar-logout-btn flex items-center gap-2 text-sm text-gray-400 hover:text-white px-2 py-1 w-full rounded-lg transition-colors">
+                <span class="sidebar-icon">🚪</span>
+                <span class="sidebar-text">Cambiar Usuario</span>
+            </button>
+        </form>
+    </aside>
+
+    <div class="main-content">
+        <header class="top-navbar">
+            <div>
+                <h1 class="text-xl font-bold">Seguimiento de pedidos delivery</h1>
+                <p class="text-xs text-muted">Estado, cliente, repartidor y progreso de las entregas de hoy.</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <a th:href="@{/telefonista/despacho}" class="border px-3 py-2 rounded-lg text-xs hover:bg-slate-800">← Despacho</a>
+                <button id="themeToggle" class="p-2 text-sm border rounded-lg hover:bg-slate-800">🌓 Tema</button>
+            </div>
+        </header>
+
+        <main class="content-body space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="card-custom">
+                    <p class="text-xs text-muted uppercase font-semibold">Pedidos delivery hoy</p>
+                    <p class="text-3xl font-black mt-2" th:text="${#lists.size(pedidosDelDia)}">0</p>
+                </div>
+                <div class="card-custom">
+                    <p class="text-xs text-muted uppercase font-semibold">En reparto</p>
+                    <p class="text-3xl font-black mt-2 text-blue-400"
+                       th:text="${cantidadPedidosEnRuta}">0</p>
+                </div>
+                <div class="card-custom">
+                    <p class="text-xs text-muted uppercase font-semibold">Entregados</p>
+                    <p class="text-3xl font-black mt-2 text-emerald-400"
+                       th:text="${cantidadEntregados}">0</p>
+                </div>
+            </div>
+
+            <section class="card-custom space-y-4">
+                <div>
+                    <h2 class="text-base font-bold">Actividad de entregas</h2>
+                    <p class="text-xs text-muted mt-1">Los estados se actualizan cuando cocina y reparto realizan sus acciones.</p>
+                </div>
+                <div class="table-container">
+                    <table class="table-custom">
+                        <thead>
+                        <tr>
+                            <th>Pedido / Hora</th>
+                            <th>Cliente</th>
+                            <th>Destino</th>
+                            <th>Repartidor</th>
+                            <th>Productos</th>
+                            <th>Total</th>
+                            <th>Progreso</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="pedido : ${pedidosDelDia}">
+                            <td>
+                                <p class="font-bold" th:text="${pedido.codigo}"></p>
+                                <p class="text-xs text-muted"
+                                   th:text="${pedido.fechaCreacion.toLocalTime()}"></p>
+                            </td>
+                            <td>
+                                <p class="font-semibold" th:text="${pedido.cliente.nombre}"></p>
+                                <a class="text-xs text-rose-400 hover:underline"
+                                   th:href="|tel:${pedido.cliente.celular}|"
+                                   th:text="${pedido.cliente.celular}"></a>
+                            </td>
+                            <td>
+                                <p th:text="${pedido.zonaDelivery.nombre}"></p>
+                                <p class="text-xs text-muted" th:text="${pedido.direccionEntrega}"></p>
+                            </td>
+                            <td>
+                                <span th:if="${pedido.repartidor != null}" th:text="${pedido.repartidor.nombre}"></span>
+                                <span th:if="${pedido.repartidor == null}" class="text-muted">Pendiente de asignación</span>
+                            </td>
+                            <td>
+                                <ul class="space-y-1 text-xs">
+                                    <li th:each="detalle : ${pedido.detalles}"
+                                        th:text="|${detalle.cantidad} × ${detalle.productoTamano.producto.nombre} (${detalle.productoTamano.tamano})|"></li>
+                                </ul>
+                            </td>
+                            <td>
+                                <p class="font-bold" th:text="|S/ ${#numbers.formatDecimal(pedido.total, 1, 2)}|"></p>
+                                <p class="text-xs text-muted"
+                                   th:text="|Envío S/ ${#numbers.formatDecimal(pedido.costoEnvio, 1, 2)}|"></p>
+                            </td>
+                            <td class="min-w-52">
+                                <ol class="space-y-1 text-[11px]">
+                                    <li th:class="${pedido.estado.name() == 'RECIBIDO' ? 'text-amber-400 font-bold' : 'text-emerald-400'}">
+                                        1. Recibido
+                                    </li>
+                                    <li th:class="${pedido.estado.name() == 'EN_PREPARACION' ? 'text-amber-400 font-bold' :
+                                        (pedido.estado.name() == 'RECIBIDO' ? 'text-muted' : 'text-emerald-400')}">
+                                        2. En preparación
+                                    </li>
+                                    <li th:class="${pedido.estado.name() == 'LISTO' ? 'text-amber-400 font-bold' :
+                                        (pedido.estado.name() == 'RECIBIDO' or pedido.estado.name() == 'EN_PREPARACION' ? 'text-muted' : 'text-emerald-400')}">
+                                        3. Listo
+                                    </li>
+                                    <li th:class="${pedido.estado.name() == 'EN_REPARTO' ? 'text-amber-400 font-bold' :
+                                        (pedido.estado.name() == 'ENTREGADO' ? 'text-emerald-400' : 'text-muted')}">
+                                        4. En reparto
+                                    </li>
+                                    <li th:class="${pedido.estado.name() == 'ENTREGADO' ? 'text-emerald-400 font-bold' : 'text-muted'}">
+                                        5. Entregado
+                                    </li>
+                                    <li th:if="${pedido.estado.name() == 'CANCELADO'}" class="text-rose-400 font-bold">
+                                        Pedido cancelado
+                                    </li>
+                                </ol>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(pedidosDelDia)}">
+                            <td colspan="7" class="text-center text-muted py-8">Todavía no hay pedidos delivery hoy.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/script.js}"></script>
+</body>
+</html>

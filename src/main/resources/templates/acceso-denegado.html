@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('UTPizza - Acceso denegado')}"></head>
+<body class="bg-[#0b0f17] text-gray-100 flex items-center justify-center min-h-screen">
+<main class="w-full max-w-md p-8 bg-[#111827] rounded-2xl shadow-2xl border border-gray-800 text-center">
+    <span class="text-5xl" aria-hidden="true">⛔</span>
+    <h1 class="text-2xl font-black text-rose-500 mt-4">Acceso denegado</h1>
+    <p class="text-sm text-gray-300 mt-3">
+        No puedes acceder a esta sección con el rol seleccionado
+        <strong th:if="${roleName}" th:text="${roleName}"></strong>.
+    </p>
+    <p class="text-xs text-gray-400 mt-2">Para ingresar con otro rol, primero selecciona “Cambiar de Usuario”.</p>
+    <a th:href="${dashboardUrl}"
+       class="inline-block bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-5 rounded-lg transition-colors mt-6">
+        Volver a mi panel
+    </a>
+</main>
+</body>
+</html>

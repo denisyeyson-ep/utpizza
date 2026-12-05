@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('UTPizza - Tomar Pedido')}"></head>
+<body data-theme="dark">
+<div class="app-layout">
+    <aside class="sidebar p-4 flex flex-col justify-between shrink-0">
+        <div>
+            <div class="sidebar-brand flex items-center gap-3 px-2 py-4">
+                <span class="sidebar-brand-icon text-2xl font-bold">🍕</span>
+                <span class="sidebar-brand-text text-2xl font-bold text-rose-500">UTPizza</span>
+            </div>
+            <div class="sidebar-role-badge mt-2 px-2 py-1 bg-slate-800 text-xs font-semibold rounded text-cyan-400">
+                ROL: TELEFONISTA
+            </div>
+            <nav class="mt-6 space-y-1 text-sm">
+                <a th:href="@{/telefonista/dashboard}"
+                   title="Tomar Pedido"
+                   class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg bg-rose-600 text-white font-medium">
+                    <span class="sidebar-icon">📱</span>
+                    <span class="sidebar-text">Tomar Pedido</span>
+                </a>
+                <a th:href="@{/telefonista/despacho}"
+                   title="Despacho &amp; Asignación"
+                   class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-slate-800 font-medium transition-colors">
+                    <span class="sidebar-icon">🚀</span>
+                    <span class="sidebar-text">Despacho &amp; Asignación</span>
+                </a>
+                <a th:href="@{/telefonista/seguimiento}"
+                   title="Seguimiento"
+                   class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-slate-800 font-medium transition-colors">
+                    <span class="sidebar-icon">📍</span>
+                    <span class="sidebar-text">Seguimiento</span>
+                </a>
+            </nav>
+        </div>
+        <div class="border-t border-slate-800 pt-4">
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" title="Cambiar Usuario" class="sidebar-logout-btn flex items-center gap-2 text-sm text-gray-400 hover:text-white px-2 py-1 w-full rounded-lg transition-colors">
+                    <span class="sidebar-icon">🚪</span>
+                    <span class="sidebar-text">Cambiar Usuario</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <header class="top-navbar">
+            <h1 class="text-xl font-bold">Atención de pedidos y caja</h1>
+            <button id="themeToggle" class="p-2 text-sm border rounded-lg hover:bg-slate-800">🌓 Tema</button>
+        </header>
+
+        <main class="content-body space-y-6">
+            <div th:if="${mensajePedido}" role="status"
+                 class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400"
+                 th:text="${mensajePedido}"></div>
+            <div th:if="${errorPedido}" role="alert"
+                 class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-400"
+                 th:text="${errorPedido}"></div>
+
+            <form id="formPedido" th:action="@{/telefonista/pedidos}" method="post" class="space-y-6">
+                <input type="hidden" name="estado" value="false">
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                    <section class="card-custom space-y-4 xl:col-span-3" aria-labelledby="tituloCliente">
+                        <div>
+                            <h2 id="tituloCliente" class="text-sm font-bold">1. Datos del cliente</h2>
+                            <p class="text-xs text-muted mt-1">Nombre y teléfono son obligatorios; el correo es opcional.</p>
+                        </div>
+
+                        <div>
+                            <label for="clienteNombre" class="block text-xs font-semibold mb-1">Nombre completo *</label>
+                            <input id="clienteNombre" name="clienteNombre" type="text" maxlength="100" required
+                                   autocomplete="name" class="w-full bg-transparent border rounded-lg p-2.5 text-sm"
+                                   placeholder="Nombre del cliente">
+                        </div>
+                        <div>
+                            <label for="clienteCelular" class="block text-xs font-semibold mb-1">Celular *</label>
+                            <input id="clienteCelular" name="clienteCelular" type="tel" inputmode="numeric"
+                                   pattern="[0-9]{9}" maxlength="9" minlength="9" required autocomplete="tel"
+                                   th:attr="data-busqueda-url=@{/telefonista/clientes/buscar}"
+                                   class="w-full bg-transparent border rounded-lg p-2.5 text-sm"
+                                   placeholder="999 999 999">
+                            <p class="text-[11px] text-muted mt-1">Ingresa los 9 dígitos sin espacios.</p>
+                            <p id="estadoBusquedaCliente" class="text-[11px] text-muted mt-1" aria-live="polite"></p>
+                        </div>
+                        <div>
+                            <label for="clienteEmail" class="block text-xs font-semibold mb-1">Correo electrónico</label>
+                            <input id="clienteEmail" name="clienteEmail" type="email" maxlength="100" autocomplete="email"
+                                   class="w-full bg-transparent border rounded-lg p-2.5 text-sm"
+                                   placeholder="cliente@correo.com">
+                        </div>
+
+                        <div class="border-t pt-4 space-y-3" style="border-color: var(--border-color);">
+                            <div>
+                                <label for="tipoAtencion" class="block text-xs font-semibold mb-1">Tipo de atención *</label>
+                                <select id="tipoAtencion" name="tipoAtencion" required
+                                        class="w-full bg-transparent border rounded-lg p-2.5 text-sm">
+                                    <option value="DELIVERY">Delivery</option>
+                                    <option value="SALON">Salón</option>
+                                </select>
+                            </div>
+                            <div id="camposDelivery" class="space-y-3">
+                                <div>
+                                    <label for="zonaId" class="block text-xs font-semibold mb-1">Zona de envío *</label>
+                                    <select id="zonaId" name="zonaId"
+                                            class="w-full bg-transparent border rounded-lg p-2.5 text-sm">
+                                        <option value="" data-costo="0">Selecciona una zona</option>
+                                        <option th:each="zona : ${zonasActivas}" th:value="${zona.id}"
+                                                th:data-costo="${zona.costoEnvio}"
+                                                th:text="${zona.nombre} +' - '+ ${zona.referencia} + ' · ' + 'S/ ' + ${zona.costoEnvio}"></option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="direccionEntrega" class="block text-xs font-semibold mb-1">Dirección de entrega *</label>
+                                    <textarea id="direccionEntrega" name="direccionEntrega" maxlength="200" rows="2"
+                                              class="w-full bg-transparent border rounded-lg p-2.5 text-sm"
+                                              placeholder="Calle, número, urbanización y referencia"></textarea>
+                                </div>
+                            </div>
+                            <div id="campoMesa" hidden>
+                                <label for="numeroMesa" class="block text-xs font-semibold mb-1">Número de mesa *</label>
+                                <input id="numeroMesa" name="numeroMesa" type="number" min="1" step="1"
+                                       class="w-full bg-transparent border rounded-lg p-2.5 text-sm"
+                                       placeholder="Ej. 4" disabled>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card-custom space-y-4 xl:col-span-5" aria-labelledby="tituloCatalogo">
+                        <div class="flex flex-col gap-3">
+                            <div>
+                                <h2 id="tituloCatalogo" class="text-sm font-bold">2. Selección de productos</h2>
+                                <p class="text-xs text-muted mt-1">Busca por nombre y agrega presentaciones disponibles.</p>
+                            </div>
+                            <label for="buscarCatalogo" class="sr-only">Buscar productos</label>
+                            <input id="buscarCatalogo" type="search"
+                                   class="w-full bg-transparent border rounded-lg p-2.5 text-sm"
+                                   placeholder="🔎 Buscar pizza, bebida o producto...">
+                            <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrar productos">
+                                <button type="button" data-filtro="todos" aria-pressed="true"
+                                        class="filtro-catalogo px-3 py-1.5 rounded-full border text-xs font-semibold bg-rose-600 text-white">
+                                    Todos
+                                </button>
+                                <button type="button" data-filtro="pizza" aria-pressed="false"
+                                        class="filtro-catalogo px-3 py-1.5 rounded-full border text-xs font-semibold">
+                                    🍕 Pizzas
+                                </button>
+                                <button type="button" data-filtro="bebida" aria-pressed="false"
+                                        class="filtro-catalogo px-3 py-1.5 rounded-full border text-xs font-semibold">
+                                    🥤 Bebidas
+                                </button>
+                                <button type="button" data-filtro="especial" aria-pressed="false"
+                                        class="filtro-catalogo px-3 py-1.5 rounded-full border text-xs font-semibold">
+                                    ⭐ Especiales
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="catalogoProductos" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[34rem] overflow-y-auto pr-1">
+                            <article th:each="producto : ${catalogo}"
+                                     class="producto-catalogo rounded-xl border p-3 flex flex-col justify-between gap-3"
+                                     th:attr="data-nombre=${#strings.toLowerCase(producto.productoNombre)},
+                                     data-categoria=${#strings.toLowerCase(producto.categoriaNombre)},
+                                     data-descripcion=${#strings.toLowerCase(producto.productoDescripcion ?: '')},
+                                     data-tamano=${#strings.toLowerCase(producto.productoTamanoTamano)},
+                                     data-stock=${producto.productoTamanoStock}">
+                                <div>
+                                    <div class="flex items-start justify-between gap-2">
+                                        <h3 class="font-semibold text-sm" th:text="${producto.productoNombre}">Producto</h3>
+                                        <span class="badge-status badge-ready text-[10px]"
+                                              th:text="${producto.categoriaNombre}">Categoría</span>
+                                    </div>
+                                    <p class="text-xs text-muted mt-1"
+                                       th:text="${producto.productoTamanoTamano} +' · Stock: '+${producto.productoTamanoStock}"></p>
+                                    <p class="text-xs text-muted mt-1" th:if="${producto.productoDescripcion}"
+                                       th:text="${producto.productoDescripcion}"></p>
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <strong class="text-rose-500"
+                                            th:text="'S/ '+${#numbers.formatDecimal(producto.productoTamanoPrecio, 1, 2)}"></strong>
+                                    <button type="button"
+                                            class="agregar-producto px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
+                                            th:attr="data-id=${producto.productoTamanoId},
+                                            data-nombre=${producto.productoNombre},
+                                            data-tamano=${producto.productoTamanoTamano},
+                                            data-precio=${producto.productoTamanoPrecio},
+                                            data-stock=${producto.productoTamanoStock}">
+                                        + Agregar
+                                    </button>
+                                </div>
+                            </article>
+                            <p th:if="${#lists.isEmpty(catalogo)}" class="text-sm text-muted col-span-full py-8 text-center">
+                                No hay productos activos con stock disponible.
+                            </p>
+                        </div>
+                        <p id="sinResultadosCatalogo" class="text-sm text-muted text-center py-4" hidden>
+                            No hay productos que coincidan con la búsqueda.
+                        </p>
+                    </section>
+
+                    <aside class="card-custom space-y-4 xl:col-span-4 xl:sticky xl:top-20" aria-labelledby="tituloResumen">
+                        <div>
+                            <h2 id="tituloResumen" class="text-sm font-bold">3. Resumen y pago</h2>
+                            <p class="text-xs text-muted mt-1">Revisa cantidades, subtotal y envío antes de confirmar.</p>
+                        </div>
+
+                        <div id="carritoVacio" class="rounded-lg border border-dashed p-5 text-center text-sm text-muted">
+                            Aún no agregas productos al pedido.
+                        </div>
+                        <ul id="listaCarrito" class="space-y-2 max-h-72 overflow-y-auto"></ul>
+
+                        <div class="space-y-2 border-t pt-3 text-sm" style="border-color: var(--border-color);">
+                            <div class="flex justify-between text-muted">
+                                <span>Subtotal</span><span id="subtotalPedido">S/ 0.00</span>
+                            </div>
+                            <div class="flex justify-between text-muted">
+                                <span>Envío</span><span id="costoEnvioPedido">S/ 0.00</span>
+                            </div>
+                            <div class="flex justify-between border-t pt-3 text-base font-bold"
+                                 style="border-color: var(--border-color);">
+                                <span>Total</span><span id="totalPedido" class="text-rose-500">S/ 0.00</span>
+                            </div>
+                        </div>
+
+                        <p class="text-[11px] text-muted">
+                            El pedido guarda el total y costo de envío. El modelo actual no registra un medio de pago.
+                        </p>
+                        <div id="productosPedido"></div>
+                        <button id="confirmarPedido" type="submit" disabled
+                                class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3 rounded-lg text-sm transition-colors">
+                            ✓ Confirmar pedido y enviar a cocina
+                        </button>
+                    </aside>
+                </div>
+            </form>
+
+            <section class="card-custom space-y-4" aria-labelledby="tituloPedidos">
+                <div class="flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <h2 id="tituloPedidos" class="text-sm font-bold">Pedidos registrados hoy</h2>
+                        <p class="text-xs text-muted mt-1">Detalle basado en los datos de Pedido y DetallePedido.</p>
+                    </div>
+                    <span class="badge-status badge-pending" th:text="|${#lists.size(pedidosDelDia)} pedidos|">0 pedidos</span>
+                </div>
+                <div class="table-container">
+                    <table class="table-custom">
+                        <thead>
+                        <tr>
+                            <th>Código / Hora</th>
+                            <th>Cliente / Teléfono</th>
+                            <th>Atención / Destino</th>
+                            <th>Detalle del pedido</th>
+                            <th class="text-right">Subtotal</th>
+                            <th class="text-right">Envío</th>
+                            <th class="text-right">Total</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="pedido : ${pedidosDelDia}">
+                            <td>
+                                <p class="font-bold" th:text="${pedido.codigo}"></p>
+                                <p class="text-xs text-muted"
+                                   th:text="${pedido.fechaCreacion.toLocalTime()}"></p>
+                            </td>
+                            <td>
+                                <p class="font-semibold" th:text="${pedido.cliente.nombre}"></p>
+                                <p class="text-xs text-muted" th:text="${pedido.cliente.celular}"></p>
+                            </td>
+                            <td>
+                                <span class="badge-status badge-route" th:text="${pedido.tipoAtencion}"></span>
+                                <p class="text-xs text-muted mt-1" th:if="${pedido.tipoAtencion.name() == 'DELIVERY'}"
+                                   th:text="${pedido.zonaDelivery.nombre} +' · '+ ${pedido.direccionEntrega}"></p>
+                                <p class="text-xs text-muted mt-1" th:if="${pedido.tipoAtencion.name() == 'SALON'}"
+                                   th:text="'Mesa '+${pedido.numeroMesa}"></p>
+                            </td>
+                            <td>
+                                <ul class="space-y-1 text-xs">
+                                    <li th:each="detalle : ${pedido.detalles}" class="flex justify-between gap-2">
+                                        <span th:text="|${detalle.cantidad}×${detalle.productoTamano.producto.nombre} (${detalle.productoTamano.tamano})|"></span>
+                                        <span class="text-muted whitespace-nowrap"
+                                              th:text="'S/ '+${#numbers.formatDecimal(detalle.subtotal(), 1, 2)}"></span>
+                                    </li>
+                                </ul>
+                            </td>
+                            <td class="text-right"
+                                th:text="|S/ ${#numbers.formatDecimal(pedido.total.subtract(pedido.costoEnvio), 1, 2)}|"></td>
+                            <td class="text-right"
+                                th:text="|S/ ${#numbers.formatDecimal(pedido.costoEnvio, 1, 2)}|"></td>
+                            <td class="text-right font-bold text-rose-500"
+                                th:text="|S/ ${#numbers.formatDecimal(pedido.total, 1, 2)}|"></td>
+                            <td>
+                                <span class="badge-status"
+                                      th:classappend="${pedido.estado.name() == 'RECIBIDO' ? 'badge-pending' :
+                                      (pedido.estado.name() == 'EN_PREPARACION' ? 'badge-kitchen' :
+                                      (pedido.estado.name() == 'LISTO' ? 'badge-ready' :
+                                      (pedido.estado.name() == 'EN_REPARTO' ? 'badge-route' : 'badge-done')))}"
+                                      th:text="${pedido.estado}"></span>
+                            </td>
+                            <td>
+                                <form th:if="${pedido.puedeCancelar()}" method="post"
+                                      th:action="@{/telefonista/pedidos/{id}/cancelar(id=${pedido.id})}"
+                                      onsubmit="return confirm('¿Cancelar este pedido y devolver sus productos al stock?');">
+                                    <button type="submit" class="text-red-500 hover:underline font-semibold">Cancelar</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(pedidosDelDia)}">
+                            <td colspan="9" class="text-center text-muted py-8">Todavía no hay pedidos registrados hoy.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/script.js}"></script>
+<script>
+    (() => {
+        const carrito = new Map();
+        const form = document.getElementById('formPedido');
+        const tipoAtencion = document.getElementById('tipoAtencion');
+        const zona = document.getElementById('zonaId');
+        const camposDelivery = document.getElementById('camposDelivery');
+        const campoMesa = document.getElementById('campoMesa');
+        const direccion = document.getElementById('direccionEntrega');
+        const numeroMesa = document.getElementById('numeroMesa');
+        const listaCarrito = document.getElementById('listaCarrito');
+        const buscar = document.getElementById('buscarCatalogo');
+        const celularCliente = document.getElementById('clienteCelular');
+        const nombreCliente = document.getElementById('clienteNombre');
+        const emailCliente = document.getElementById('clienteEmail');
+        const estadoBusquedaCliente = document.getElementById('estadoBusquedaCliente');
+        let solicitudBusquedaCliente = 0;
+        let nombreAutocompletado = null;
+        let emailAutocompletado = null;
+        let filtroActivo = 'todos';
+
+        const dinero = valor => new Intl.NumberFormat('es-PE', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(valor);
+
+        function actualizarTipoAtencion() {
+            const esDelivery = tipoAtencion.value === 'DELIVERY';
+            camposDelivery.hidden = !esDelivery;
+            campoMesa.hidden = esDelivery;
+            zona.required = esDelivery;
+            zona.disabled = !esDelivery;
+            direccion.required = esDelivery;
+            direccion.disabled = !esDelivery;
+            numeroMesa.required = !esDelivery;
+            numeroMesa.disabled = esDelivery;
+            actualizarResumen();
+        }
+
+        function actualizarResumen() {
+            listaCarrito.replaceChildren();
+            const elementos = Array.from(carrito.values());
+            document.getElementById('carritoVacio').hidden = elementos.length > 0;
+            document.getElementById('confirmarPedido').disabled = elementos.length === 0;
+            let subtotal = 0;
+
+            for (const item of elementos) {
+                subtotal += item.precio * item.cantidad;
+                const fila = document.createElement('li');
+                fila.className = 'rounded-lg border p-3 space-y-2';
+
+                const encabezado = document.createElement('div');
+                encabezado.className = 'flex justify-between items-start gap-2';
+                const nombre = document.createElement('div');
+                nombre.className = 'min-w-0';
+                const nombreProducto = document.createElement('p');
+                nombreProducto.className = 'text-sm font-semibold';
+                nombreProducto.textContent = item.nombre;
+                const detalle = document.createElement('p');
+                detalle.className = 'text-xs text-muted';
+                detalle.textContent = `${item.tamano} · S/ ${dinero(item.precio)}`;
+                nombre.append(nombreProducto, detalle);
+
+                const quitar = document.createElement('button');
+                quitar.type = 'button';
+                quitar.className = 'text-rose-500 text-xs hover:underline';
+                quitar.textContent = 'Quitar';
+                quitar.addEventListener('click', () => {
+                    carrito.delete(item.id);
+                    actualizarResumen();
+                });
+                encabezado.append(nombre, quitar);
+
+                const controles = document.createElement('div');
+                controles.className = 'flex items-center justify-between';
+                const cantidad = document.createElement('div');
+                cantidad.className = 'flex items-center gap-2';
+                const menos = crearControlCantidad('−', () => {
+                    item.cantidad -= 1;
+                    if (item.cantidad < 1) carrito.delete(item.id);
+                    actualizarResumen();
+                });
+                const mostrarCantidad = document.createElement('span');
+                mostrarCantidad.className = 'min-w-5 text-center text-sm font-semibold';
+                mostrarCantidad.textContent = item.cantidad;
+                const mas = crearControlCantidad('+', () => {
+                    if (item.cantidad < item.stock) item.cantidad += 1;
+                    actualizarResumen();
+                });
+                mas.disabled = item.cantidad >= item.stock;
+                cantidad.append(menos, mostrarCantidad, mas);
+
+                const totalItem = document.createElement('strong');
+                totalItem.className = 'text-sm';
+                totalItem.textContent = `S/ ${dinero(item.precio * item.cantidad)}`;
+                controles.append(cantidad, totalItem);
+                fila.append(encabezado, controles);
+                listaCarrito.appendChild(fila);
+            }
+
+            const envioSeleccionado = tipoAtencion.value === 'DELIVERY'
+                ? Number(zona.selectedOptions[0]?.dataset.costo || 0)
+                : 0;
+            document.getElementById('subtotalPedido').textContent = `S/ ${dinero(subtotal)}`;
+            document.getElementById('costoEnvioPedido').textContent = `S/ ${dinero(envioSeleccionado)}`;
+            document.getElementById('totalPedido').textContent = `S/ ${dinero(subtotal + envioSeleccionado)}`;
+            document.querySelectorAll('.agregar-producto').forEach(boton => {
+                const item = carrito.get(boton.dataset.id);
+                boton.disabled = (item?.cantidad || 0) >= Number(boton.dataset.stock);
+            });
+        }
+
+        function crearControlCantidad(texto, accion) {
+            const boton = document.createElement('button');
+            boton.type = 'button';
+            boton.className = 'w-7 h-7 rounded border hover:bg-rose-600 hover:text-white disabled:opacity-40';
+            boton.textContent = texto;
+            boton.addEventListener('click', accion);
+            return boton;
+        }
+
+        celularCliente.addEventListener('input', async () => {
+            const solicitudActual = ++solicitudBusquedaCliente;
+            const celular = celularCliente.value.trim();
+
+            if (nombreAutocompletado !== null && nombreCliente.value === nombreAutocompletado) {
+                nombreCliente.value = '';
+            }
+            if (emailAutocompletado !== null && emailCliente.value === emailAutocompletado) {
+                emailCliente.value = '';
+            }
+            nombreAutocompletado = null;
+            emailAutocompletado = null;
+            estadoBusquedaCliente.textContent = '';
+
+            if (!/^\d{9}$/.test(celular)) return;
+
+            estadoBusquedaCliente.textContent = 'Buscando cliente...';
+            const nombreAntes = nombreCliente.value;
+            const emailAntes = emailCliente.value;
+            try {
+                const url = new URL(celularCliente.dataset.busquedaUrl, window.location.origin);
+                url.searchParams.set('celular', celular);
+                const respuesta = await fetch(url, {headers: {'Accept': 'application/json'}});
+
+                if (solicitudActual !== solicitudBusquedaCliente || celularCliente.value.trim() !== celular) return;
+                if (respuesta.status === 404) {
+                    estadoBusquedaCliente.textContent = 'Cliente no encontrado; ingresa sus datos.';
+                    return;
+                }
+                if (!respuesta.ok) throw new Error(`Error al buscar cliente (${respuesta.status})`);
+
+                const cliente = await respuesta.json();
+                if (solicitudActual !== solicitudBusquedaCliente || celularCliente.value.trim() !== celular) return;
+                if (nombreCliente.value === nombreAntes) {
+                    nombreCliente.value = cliente.nombre;
+                    nombreAutocompletado = cliente.nombre;
+                }
+                if (emailCliente.value === emailAntes) {
+                    emailCliente.value = cliente.email || '';
+                    emailAutocompletado = emailCliente.value;
+                }
+                estadoBusquedaCliente.textContent = 'Cliente encontrado.';
+            } catch (error) {
+                if (solicitudActual !== solicitudBusquedaCliente) return;
+                console.error('No se pudo buscar el cliente por celular.', error);
+                estadoBusquedaCliente.textContent = 'No se pudo consultar el cliente.';
+            }
+        });
+
+        function filtrarCatalogo() {
+            const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+            const termino = normalizar(buscar.value.trim());
+            let visibles = 0;
+            document.querySelectorAll('.producto-catalogo').forEach(producto => {
+                const textoProducto = normalizar([
+                    producto.dataset.nombre,
+                    producto.dataset.categoria,
+                    producto.dataset.descripcion,
+                    producto.dataset.tamano
+                ].join(' '));
+                const coincideTexto = textoProducto.includes(termino);
+                const categoria = normalizar(producto.dataset.categoria || '');
+                const nombre = normalizar(producto.dataset.nombre || '');
+                const coincideFiltro = filtroActivo === 'todos'
+                    || (filtroActivo === 'pizza' && categoria.includes('pizza'))
+                    || (filtroActivo === 'bebida' && categoria.includes('bebida'))
+                    || (filtroActivo === 'especial' && (categoria.includes('especial') || nombre.includes('especial')));
+                const mostrar = coincideTexto && coincideFiltro;
+                producto.toggleAttribute('hidden', !mostrar);
+                if (mostrar) visibles += 1;
+            });
+            document.getElementById('sinResultadosCatalogo').hidden = visibles > 0;
+        }
+
+        document.querySelectorAll('.agregar-producto').forEach(boton => {
+            boton.addEventListener('click', () => {
+                const id = boton.dataset.id;
+                const existente = carrito.get(id);
+                if (existente) {
+                    if (existente.cantidad < existente.stock) existente.cantidad += 1;
+                } else {
+                    carrito.set(id, {
+                        id,
+                        nombre: boton.dataset.nombre,
+                        tamano: boton.dataset.tamano,
+                        precio: Number(boton.dataset.precio),
+                        stock: Number(boton.dataset.stock),
+                        cantidad: 1
+                    });
+                }
+                actualizarResumen();
+            });
+        });
+
+        document.querySelectorAll('.filtro-catalogo').forEach(boton => {
+            boton.addEventListener('click', () => {
+                filtroActivo = boton.dataset.filtro;
+                document.querySelectorAll('.filtro-catalogo').forEach(filtro => {
+                    const seleccionado = filtro === boton;
+                    filtro.setAttribute('aria-pressed', String(seleccionado));
+                    filtro.classList.toggle('bg-rose-600', seleccionado);
+                    filtro.classList.toggle('text-white', seleccionado);
+                });
+                filtrarCatalogo();
+            });
+        });
+
+        form.addEventListener('submit', event => {
+            const contenedor = document.getElementById('productosPedido');
+            contenedor.replaceChildren();
+            Array.from(carrito.values()).forEach((item, index) => {
+                const id = document.createElement('input');
+                id.type = 'hidden';
+                id.name = `detalles[${index}].productoTamanoId`;
+                id.value = item.id;
+                const cantidad = document.createElement('input');
+                cantidad.type = 'hidden';
+                cantidad.name = `detalles[${index}].cantidad`;
+                cantidad.value = item.cantidad;
+                contenedor.append(id, cantidad);
+            });
+            if (carrito.size === 0) {
+                event.preventDefault();
+                return;
+            }
+        });
+
+        tipoAtencion.addEventListener('change', actualizarTipoAtencion);
+        zona.addEventListener('change', actualizarResumen);
+        buscar.addEventListener('input', filtrarCatalogo);
+        actualizarTipoAtencion();
+        actualizarResumen();
+        filtrarCatalogo();
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,363 @@
+/* Paleta de Colores Profesional y Variables Globales */
+:root {
+    --bg-main: #f8fafc;
+    --bg-card: #ffffff;
+    --bg-sidebar: #0f172a;
+    --text-primary: #0f172a;
+    --text-muted: #64748b;
+    --primary-color: #e11d48; /* Rojo Pizza */
+    --primary-hover: #be123c;
+    --accent-color: #f59e0b;
+    --border-color: #e2e8f0;
+    --focus-ring: rgb(225 29 72 / 0.25);
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-md: 0 8px 24px -8px rgb(0 0 0 / 0.18);
+}
+
+/* Modo Oscuro (Dark Theme POS) */
+[data-theme="dark"] {
+    --bg-main: #0f172a;
+    --bg-card: #1e293b;
+    --bg-sidebar: #020617;
+    --text-primary: #f8fafc;
+    --text-muted: #94a3b8;
+    --border-color: #334155;
+    --focus-ring: rgb(251 113 133 / 0.25);
+    color-scheme: dark;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+select,
+select option,
+input:not([type="checkbox"]):not([type="radio"]),
+textarea {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+}
+
+body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    margin: 0;
+    min-height: 100vh;
+}
+
+.text-muted {
+    color: var(--text-muted);
+}
+
+button,
+a,
+input,
+select,
+textarea {
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+    border-color: var(--border-color);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--focus-ring);
+}
+
+/* Dashboard Layout */
+.app-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 260px;
+    background-color: var(--bg-sidebar);
+    color: #fff;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1), padding 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar > :first-child {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.sidebar > :last-child {
+    flex: 0 0 auto;
+    margin-top: auto;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    background-color: var(--bg-sidebar);
+}
+
+.sidebar nav a {
+    min-height: 2.75rem;
+}
+
+.sidebar .sidebar-icon,
+.sidebar .sidebar-brand-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    line-height: 1;
+    min-width: 1.5rem;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.sidebar .sidebar-brand-icon {
+    font-size: 1.5rem;
+}
+
+.sidebar .sidebar-brand-text,
+.sidebar .sidebar-text,
+.sidebar .sidebar-role-badge,
+.sidebar .sidebar-user-info {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity 0.2s ease;
+}
+
+@media (min-width: 901px) {
+    html.sidebar-collapsed .sidebar {
+        width: 72px;
+        min-width: 72px;
+        padding-inline: 0.5rem;
+    }
+
+    html.sidebar-collapsed .sidebar .sidebar-brand {
+        justify-content: center;
+        padding-inline: 0;
+        gap: 0;
+    }
+
+    html.sidebar-collapsed .sidebar .sidebar-brand-text,
+    html.sidebar-collapsed .sidebar .sidebar-text,
+    html.sidebar-collapsed .sidebar .sidebar-role-badge,
+    html.sidebar-collapsed .sidebar .sidebar-user-info {
+        display: none !important;
+    }
+
+    html.sidebar-collapsed .sidebar nav a,
+    html.sidebar-collapsed .sidebar .sidebar-nav-link {
+        justify-content: center;
+        padding-inline: 0.5rem;
+        gap: 0;
+    }
+
+    html.sidebar-collapsed .sidebar .sidebar-logout-btn {
+        justify-content: center;
+        padding-inline: 0.5rem;
+        gap: 0;
+    }
+}
+
+.sidebar-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-height: 2.5rem;
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+}
+
+.sidebar-backdrop {
+    display: none;
+}
+
+.main-content {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.top-navbar {
+    min-height: 64px;
+    background-color: var(--bg-card);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+
+.top-navbar h1 {
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.content-body {
+    padding: clamp(1rem, 3vw, 1.5rem);
+    flex-grow: 1;
+}
+
+.card-custom {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 0.75rem;
+    padding: clamp(1rem, 2.5vw, 1.25rem);
+    box-shadow: var(--shadow-md);
+}
+
+/* Tablas de Administración */
+.table-container {
+    overflow-x: auto;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-color);
+}
+
+.table-custom {
+    width: 100%;
+    min-width: 640px;
+    text-align: left;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.table-custom thead tr {
+    background-color: var(--bg-main);
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    border-bottom: 2px solid var(--border-color);
+}
+
+.table-custom th,
+.table-custom td {
+    padding: 0.875rem 1rem;
+}
+
+.table-custom tbody tr {
+    border-bottom: 1px solid var(--border-color);
+    transition: background-color 0.15s ease-in-out;
+}
+
+.table-custom tbody tr:hover {
+    background-color: rgba(225, 29, 72, 0.03);
+}
+
+/* Badges de Estado POS */
+.badge-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-pending { background-color: #fef3c7; color: #92400e; }
+.badge-kitchen { background-color: #dbeafe; color: #1e40af; }
+.badge-ready   { background-color: #dcfce7; color: #166534; }
+.badge-route   { background-color: #e0e7ff; color: #3730a3; }
+.badge-done    { background-color: #f3f4f6; color: #374151; }
+
+@media (max-width: 900px) {
+    body.sidebar-open {
+        overflow: hidden;
+    }
+
+    .app-layout {
+        display: block;
+    }
+
+    .sidebar,
+    html.sidebar-collapsed .sidebar {
+        position: fixed;
+        z-index: 40;
+        inset: 0 auto 0 0;
+        width: min(280px, 85vw);
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 1rem;
+        transform: translateX(-100%);
+        box-shadow: var(--shadow-md);
+        display: flex;
+        flex-direction: column;
+    }
+
+    body.sidebar-open .sidebar {
+        transform: translateX(0);
+    }
+
+    body.sidebar-open .sidebar-backdrop {
+        display: block;
+        position: fixed;
+        z-index: 30;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: rgb(2 6 23 / 0.65);
+    }
+
+    .top-navbar {
+        padding-inline: 1rem;
+    }
+
+    .top-navbar > h1,
+    .top-navbar > div:not(.layout-controls) {
+        flex: 1 1 auto;
+    }
+
+    .top-navbar > div {
+        flex-wrap: wrap;
+    }
+
+    .card-custom {
+        border-radius: 0.65rem;
+    }
+}
+
+@media (max-width: 420px) {
+    .top-navbar {
+        padding: 0.75rem;
+    }
+
+    .top-navbar h1 {
+        font-size: 1.05rem;
+    }
+
+    .table-custom th,
+    .table-custom td {
+        padding: 0.7rem;
+    }
+}

@@ -1,0 +1,3 @@
+gradle.projectsEvaluated {
+    rootProject.sourceSets.test.java.setIncludes(['**/service/impl/PedidoServiceImplTest.java'] as Set)
+}

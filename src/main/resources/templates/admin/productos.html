@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('UTPizza - Gestión de Productos')}"></head>
+<body data-theme="dark">
+<div class="app-layout">
+    <div th:replace="~{fragments/sidebar :: sidebar('productos')}"></div>
+    <div class="main-content">
+        <header class="top-navbar">
+            <h1 class="text-xl font-bold">Gestión de Productos</h1>
+            <div class="flex items-center gap-4">
+                <button id="themeToggle"
+                        class="p-2 text-sm border rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800">🌓 Tema
+                </button>
+                <span class="text-sm font-medium">Administrador</span>
+            </div>
+        </header>
+        <main class="content-body space-y-4">
+            <div class="flex justify-between items-center">
+                <p class="text-sm text-muted">Administra pizzas y bebidas disponibles en el POS.</p>
+                <button type="button" onclick="openModal('modalProducto')"
+                        class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                    + Nuevo Producto
+                </button>
+            </div>
+
+            <!-- Filtros y Búsqueda -->
+            <div class="card-custom grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+                <form id="filtroProductos" th:action="@{/admin/productos}" method="get"
+                      class="flex flex-col sm:flex-row gap-3 min-w-0">
+                    <div class="flex-1 min-w-0">
+                        <label for="buscarProducto" class="block text-xs font-semibold mb-1">Buscar productos</label>
+                        <input id="buscarProducto" type="text" name="buscarProducto" th:value="${buscarProducto}"
+                               placeholder="Nombre, descripción o categoría"
+                               class="w-full bg-transparent border rounded-lg px-3 py-2 text-sm focus:outline-none">
+                    </div>
+                    <button type="submit"
+                            class="sm:self-end px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-sm font-medium transition-colors">
+                        Buscar
+                    </button>
+                </form>
+                <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+                    <div class="min-w-0 sm:min-w-48">
+                        <label for="filtroCategoria" class="block text-xs font-semibold mb-1">Filtrar por categoría</label>
+                        <select id="filtroCategoria" name="categoriaId" form="filtroProductos"
+                                onchange="this.form.requestSubmit()"
+                                class="w-full bg-transparent border rounded-lg px-3 py-2 text-sm">
+                            <option value="">Todas las categorías</option>
+                            <option th:each="cat : ${categoriasActivas}" th:value="${cat.id}"
+                                    th:text="${cat.nombre}" th:selected="${cat.id == categoriaId}">Pizzas
+                            </option>
+                        </select>
+                    </div>
+                    <button type="button" onclick="openModal('modalCategoria')" title="Gestionar Categorías"
+                            class="bg-rose-600 hover:bg-rose-700 px-3 py-2 text-white rounded-lg transition-colors flex items-center justify-center gap-1.5 text-sm font-medium whitespace-nowrap">
+                        <svg fill="#ffffff" width="17px" height="17px" viewBox="0 0 24 24"
+                             xmlns="http://www.w3.org/2000/svg">
+                            <path d="M21,12a1,1,0,0,0-1,1v6a1,1,0,0,1-1,1H5a1,1,0,0,1-1-1V5A1,1,0,0,1,5,4h6a1,1,0,0,0,0-2H5A3,3,0,0,0,2,5V19a3,3,0,0,0,3,3H19a3,3,0,0,0,3-3V13A1,1,0,0,0,21,12ZM6,12.76V17a1,1,0,0,0,1,1h4.24a1,1,0,0,0,.71-.29l6.92-6.93h0L21.71,8a1,1,0,0,0,0-1.42L17.47,2.29a1,1,0,0,0-1.42,0L13.23,5.12h0L6.29,12.05A1,1,0,0,0,6,12.76ZM16.76,4.41l2.83,2.83L18.17,8.66,15.34,5.83ZM8,13.17l5.93-5.93,2.83,2.83L10.83,16H8Z"/>
+                        </svg>
+                        <span>Categorías</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabla Profesional -->
+            <div class="card-custom">
+                <div class="table-container">
+                    <table class="table-custom">
+                        <thead>
+                        <tr>
+                            <th>Nombre / Descripción</th>
+                            <th>Categoría</th>
+                            <th>Tamaño / Precios</th>
+                            <th>Stock</th>
+                            <th class="text-right">Acciones</th>
+                        </tr>
+                        </thead>
+                        <tbody id="productosTabla">
+                        <tr th:each="producto : ${productos}">
+                            <td>
+                                <p th:text="${producto.productoNombre}" class="font-bold"></p>
+                                <p th:text="${producto.productoDescripcion}" class="text-xs text-muted"></p>
+                            </td>
+                            <td th:text="${producto.categoriaNombre}"></td>
+                            <td th:text="${producto.productoTamanoTamano} + ' . '+${producto.productoTamanoPrecio}"></td>
+                            <td th:text="${producto.productoTamanoStock}"></td>
+                            <td class="text-right space-x-2">
+                                <button type="button"
+                                        th:disabled="${!producto.productoActivo}"
+                                        th:attr="data-id=${producto.productoId},
+                                        data-tamano-id=${producto.productoTamanoId},
+                                        data-nombre=${producto.productoNombre},
+                                        data-descripcion=${producto.productoDescripcion},
+                                        data-categoria=${producto.categoriaId},
+                                        data-activo=${producto.productoActivo},
+                                        data-tamano=${producto.productoTamanoTamano},
+                                        data-precio=${producto.productoTamanoPrecio},
+                                        data-stock=${producto.productoTamanoStock}"
+                                        onclick="abrirModalEditarProducto(this)"
+                                        th:classappend="${!producto.productoActivo} ? 'text-gray-400 cursor-not-allowed opacity-50' : 'text-blue-500 hover:underline cursor-pointer'">
+                                    Editar
+                                </button>
+                                <form th:if="${producto.productoActivo}"
+                                      th:action="@{/admin/productos/desactivar/{id}(id=${producto.productoId})}"
+                                      method="post"
+                                      class="inline"
+                                      th:attr="data-nombre=${producto.productoNombre}"
+                                      onsubmit="return confirm('¿Seguro que deseas desactivar la zona ' + this.dataset.nombre + '?');">
+                                    <button type="submit" class="w-24 text-center text-rose-500 hover:underline">
+                                        Desactivar
+                                    </button>
+                                </form>
+
+                                <form th:if="${!producto.productoActivo}"
+                                      th:action="@{/admin/productos/activar/{id}(id=${producto.productoId})}"
+                                      method="post"
+                                      class="inline">
+                                    <button type="submit" class="w-24 text-center text-green-500 hover:underline">
+                                        Activar
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Paginación -->
+                <div class="flex justify-between items-center pt-4 mt-4 border-t text-sm text-muted">
+                    <p id="productosResumen" aria-live="polite"></p>
+                    <div id="productosPaginacion" class="flex gap-2" aria-label="Paginación de productos"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- MODAL PRODUCTO (Producto + ProductoTamano) -->
+<div id="modalProducto"
+     class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 p-4 overflow-y-auto">
+    <div class="card-custom w-full max-w-2xl space-y-4 shadow-2xl my-auto">
+        <div class="flex justify-between items-center border-b pb-3" style="border-color: var(--border-color);">
+            <h2 id="tituloModalProducto" class="text-lg font-bold">Registrar Producto</h2>
+            <button type="button" onclick="closeModal('modalProducto')"
+                    class="text-muted hover:text-rose-500 text-lg font-bold">✕
+            </button>
+        </div>
+
+        <form th:action="@{/admin/productos/guardar}" method="post" class="space-y-4 text-sm">
+            <input type="hidden" name="id" id="prodId">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                    <label for="prodNombre" class="block text-xs font-semibold mb-1">Nombre</label>
+                    <input id="prodNombre" name="nombre" type="text" required
+                           class="w-full bg-transparent border rounded-lg p-2.5"
+                           placeholder="Ej. Pizza Pepperoni">
+                </div>
+
+                <div>
+                    <label for="prodCategoria" class="block text-xs font-semibold mb-1">Categoría</label>
+                    <select id="prodCategoria" name="categoriaId" required
+                            class="w-full bg-transparent border rounded-lg p-2.5">
+                        <option value="" disabled selected>Selecciona una categoría</option>
+                        <option th:each="cat : ${categoriasActivas}" th:value="${cat.id}" th:text="${cat.nombre}">
+                            Pizzas
+                        </option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label for="prodDescripcion" class="block text-xs font-semibold mb-1">Descripción</label>
+                <textarea id="prodDescripcion" name="descripcion" rows="2"
+                          class="w-full bg-transparent border rounded-lg p-2.5"
+                          placeholder="Ingredientes, preparación o detalle del producto..."></textarea>
+            </div>
+
+            <!-- Detalle ProductoTamano: Tamano, Precio, Stock -->
+            <div class="border rounded-lg p-3 space-y-3" style="border-color: var(--border-color);">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-muted">Presentaciones / Tamaños (Precio y Stock)</span>
+                    <div class="flex items-center justify-between sm:justify-end gap-3">
+                        <label class="inline-flex items-center gap-2 cursor-pointer select-none whitespace-nowrap">
+                            <input type="hidden" name="_activo" value="on">
+                            <input id="prodActivo" name="activo" type="checkbox" value="true" checked
+                                   class="w-4 h-4 accent-rose-600 rounded">
+                            <span class="text-xs font-semibold">Activo</span>
+                        </label>
+                        <button id="btnAgregarTamano" type="button" onclick="agregarFilaTamano()"
+                            class="text-xs px-2.5 py-1 rounded-lg border hover:bg-rose-600 hover:text-white transition-colors">
+                            + Agregar Tamaño
+                        </button>
+                    </div>
+                </div>
+
+                <div id="contenedorTamanos" class="space-y-2">
+                    <div class="grid grid-cols-12 gap-2 items-center fila-tamano">
+                        <input type="hidden" name="tamanos[0].id">
+                        <div class="col-span-5">
+                            <label class="block text-[11px] text-muted mb-0.5">Tamaño</label>
+                            <select name="tamanos[0].tamano"
+                                    class="w-full bg-transparent border rounded-lg p-2 text-xs">
+                                <option value="PERSONAL">PERSONAL</option>
+                                <option value="MEDIANA">MEDIANA</option>
+                                <option value="FAMILIAR" selected>FAMILIAR</option>
+                                <option value="UNICO">UNICO</option>
+                            </select>
+                        </div>
+                        <div class="col-span-3">
+                            <label class="block text-[11px] text-muted mb-0.5">Precio (S/)</label>
+                            <input name="tamanos[0].precio" type="number" step="0.10" min="0" required
+                                   class="w-full bg-transparent border rounded-lg p-2 text-xs" placeholder="0.00">
+                        </div>
+                        <div class="col-span-3">
+                            <label class="block text-[11px] text-muted mb-0.5">Stock</label>
+                            <input name="tamanos[0].stock" type="number" step="1" min="0" required
+                                   class="w-full bg-transparent border rounded-lg p-2 text-xs" placeholder="0">
+                        </div>
+                        <div class="col-span-1 pt-4 text-right">
+                            <button type="button" onclick="eliminarFilaTamano(this)"
+                                    class="btn-eliminar-tamano text-rose-500 hover:text-rose-400 text-xs font-bold" title="Quitar">✕
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t" style="border-color: var(--border-color);">
+                <button type="button" onclick="closeModal('modalProducto')" class="px-4 py-2 border rounded-lg">
+                    Cancelar
+                </button>
+                <button id="btnGuardarProducto" type="submit"
+                        class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-medium">Guardar
+                    Producto
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL CATEGORÍA (Crear y Editar en el mismo modal) -->
+<div id="modalCategoria"
+     class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 p-4 overflow-y-auto">
+    <div class="card-custom w-full max-w-xl space-y-4 shadow-2xl my-auto">
+        <div class="flex justify-between items-center border-b pb-3" style="border-color: var(--border-color);">
+            <h2 id="tituloModalCategoria" class="text-lg font-bold">Gestionar categorías</h2>
+            <button type="button" onclick="closeModal('modalCategoria')"
+                    class="text-muted hover:text-rose-500 text-lg font-bold">✕
+            </button>
+        </div>
+
+        <!-- Formulario Crear / Editar Categoría -->
+        <form id="formCategoria" th:action="@{/admin/productos/categoria/guardar}" method="post"
+              class="space-y-3 text-sm">
+            <input type="hidden" id="categoriaId" name="id">
+
+            <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+                <div class="flex-grow">
+                    <label for="categoriaNombre" class="block text-xs font-semibold mb-1">Nombre de Categoría</label>
+                    <input id="categoriaNombre" name="nombre" type="text" required
+                           class="w-full bg-transparent border rounded-lg p-2.5"
+                           placeholder="Ej. Pizzas, Bebidas, Postres">
+                </div>
+
+                <div class="pb-2">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="hidden" name="_activo" value="on">
+                        <input id="categoriaActivo" name="activo" type="checkbox" value="true" checked
+                               class="w-4 h-4 accent-rose-600 rounded">
+                        <span class="text-xs font-semibold">Activo</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="resetearFormCategoria()" class="px-3 py-1.5 border rounded-lg text-xs">
+                    Limpiar
+                </button>
+                <button type="submit" id="btnGuardarCategoria"
+                        class="px-4 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-medium">
+                    Guardar
+                </button>
+            </div>
+        </form>
+
+        <!-- Listado de Categorías para editar dentro del mismo modal -->
+        <div class="border-t pt-3 space-y-2" style="border-color: var(--border-color);">
+            <p class="text-xs font-bold uppercase tracking-wider text-muted">Categorías Registradas</p>
+
+            <div class="max-h-56 overflow-y-auto divide-y" style="border-color: var(--border-color);">
+                <!-- Ejemplo / Plantilla Thymeleaf -->
+                <div th:each="categoria : ${categorias}"
+                     class="flex items-center justify-between py-2 px-2 rounded hover:bg-white/5 categoria-item"
+                     th:attr="data-id=${categoria.id}, data-nombre=${categoria.nombre}, data-activo=${categoria.activo}">
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" th:checked="${categoria.activo}"
+                               class="w-4 h-4 accent-rose-600 rounded" disabled>
+                        <span class="text-sm font-medium cat-nombre-texto" th:text="${categoria.nombre}"></span>
+                    </div>
+                    <button type="button" onclick="editarCategoriaDesdeFila(this)"
+                            class="text-xs px-2.5 py-1 border rounded-lg text-blue-400 hover:bg-blue-500/10">
+                        Editar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-end pt-2 border-t" style="border-color: var(--border-color);">
+            <button type="button" onclick="closeModal('modalCategoria')" class="px-4 py-2 border rounded-lg text-sm">
+                Cerrar
+            </button>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/script.js}"></script>
+<script>
+    (() => {
+        const filas = Array.from(document.querySelectorAll('#productosTabla tr'));
+        const filasPorPagina = 10;
+        const resumen = document.getElementById('productosResumen');
+        const paginacion = document.getElementById('productosPaginacion');
+        let paginaActual = 1;
+        const totalPaginas = Math.ceil(filas.length / filasPorPagina);
+
+        function mostrarPagina(pagina) {
+            paginaActual = pagina;
+            const inicio = (paginaActual - 1) * filasPorPagina;
+            const fin = Math.min(inicio + filasPorPagina, filas.length);
+
+            filas.forEach((fila, indice) => {
+                fila.hidden = indice < inicio || indice >= fin;
+            });
+
+            resumen.innerHTML = filas.length === 0
+                ? 'Mostrando <strong>0</strong> resultados'
+                : `Mostrando <strong>${inicio + 1}</strong> a <strong>${fin}</strong> de <strong>${filas.length}</strong> resultados`;
+
+            paginacion.replaceChildren();
+            if (totalPaginas <= 1) return;
+
+            const botonAnterior = crearBoton('Anterior', paginaActual - 1, paginaActual === 1);
+            paginacion.appendChild(botonAnterior);
+
+            for (let numero = 1; numero <= totalPaginas; numero++) {
+                const boton = crearBoton(numero, numero, numero === paginaActual);
+                if (numero === paginaActual) {
+                    boton.classList.add('bg-rose-600', 'text-white', 'font-medium');
+                    boton.setAttribute('aria-current', 'page');
+                }
+                paginacion.appendChild(boton);
+            }
+            paginacion.appendChild(crearBoton('Siguiente', paginaActual + 1, paginaActual === totalPaginas));
+        }
+
+        function crearBoton(texto, pagina, deshabilitado) {
+            const boton = document.createElement('button');
+            boton.type = 'button';
+            boton.textContent = texto;
+            boton.disabled = deshabilitado;
+            boton.className = 'px-3 py-1 border rounded-lg disabled:opacity-50';
+            boton.addEventListener('click', () => mostrarPagina(pagina));
+            return boton;
+        }
+
+        mostrarPagina(paginaActual);
+    })();
+
+    let indiceTamano = 1;
+
+    function openModal(id) {
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.classList.remove('hidden');
+
+        if (id === 'modalProducto') {
+            resetearFormProducto();
+        }
+        if (id === 'modalCategoria') {
+            resetearFormCategoria();
+        }
+    }
+
+    function closeModal(id) {
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.classList.add('hidden');
+    }
+
+    function editarCategoriaDesdeFila(btn) {
+        const fila = btn.closest('.categoria-item');
+        if (!fila) return;
+
+        const id = fila.dataset.id || '';
+        const nombre = fila.dataset.nombre || '';
+        const activo = fila.dataset.activo === 'true';
+
+        document.getElementById('categoriaId').value = id;
+        document.getElementById('categoriaNombre').value = nombre;
+        document.getElementById('categoriaActivo').checked = activo;
+        document.getElementById('tituloModalCategoria').textContent = 'Editar Categoría';
+        document.getElementById('btnGuardarCategoria').textContent = 'Actualizar';
+        document.getElementById('categoriaNombre').focus();
+    }
+
+    function resetearFormCategoria() {
+        document.getElementById('categoriaId').value = '';
+        document.getElementById('categoriaNombre').value = '';
+        document.getElementById('categoriaActivo').checked = true;
+        document.getElementById('tituloModalCategoria').textContent = 'Nueva Categoría';
+        document.getElementById('btnGuardarCategoria').textContent = 'Guardar';
+    }
+
+    function resetearFormProducto() {
+        const formulario = document.querySelector('#modalProducto form');
+        formulario.reset();
+        document.getElementById('prodId').value = '';
+        document.getElementById('prodActivo').checked = true;
+        document.getElementById('tituloModalProducto').textContent = 'Registrar Producto';
+        document.getElementById('btnGuardarProducto').textContent = 'Guardar Producto';
+        document.getElementById('btnAgregarTamano').hidden = false;
+
+        const contenedor = document.getElementById('contenedorTamanos');
+        contenedor.querySelectorAll('.fila-tamano:not(:first-child)').forEach(fila => fila.remove());
+        const primeraFila = contenedor.querySelector('.fila-tamano');
+        primeraFila.querySelector('select').value = 'FAMILIAR';
+        primeraFila.querySelector('input[name$=".id"]').value = '';
+        primeraFila.querySelector('input[name$=".precio"]').value = '';
+        primeraFila.querySelector('input[name$=".stock"]').value = '';
+        indiceTamano = 1;
+    }
+
+    function agregarFilaTamano() {
+        if (document.getElementById('prodId').value) return;
+
+        const contenedor = document.getElementById('contenedorTamanos');
+        const idx = indiceTamano++;
+
+        const fila = document.createElement('div');
+        fila.className = 'grid grid-cols-12 gap-2 items-center fila-tamano';
+        fila.innerHTML = `
+            <div class="col-span-5">
+                <select name="tamanos[${idx}].tamano" class="w-full bg-transparent border rounded-lg p-2 text-xs">
+                    <option value="PERSONAL">PERSONAL</option>
+                    <option value="MEDIANA">MEDIANA</option>
+                    <option value="FAMILIAR">FAMILIAR</option>
+                    <option value="UNICO">UNICO</option>
+                </select>
+            </div>
+            <div class="col-span-3">
+                <input name="tamanos[${idx}].precio" type="number" step="0.10" min="0" required
+                       class="w-full bg-transparent border rounded-lg p-2 text-xs" placeholder="0.00">
+            </div>
+            <div class="col-span-3">
+                <input name="tamanos[${idx}].stock" type="number" step="1" min="0" required
+                       class="w-full bg-transparent border rounded-lg p-2 text-xs" placeholder="0">
+            </div>
+            <div class="col-span-1 text-right">
+                <button type="button" onclick="eliminarFilaTamano(this)"
+                        class="text-rose-500 hover:text-rose-400 text-xs font-bold" title="Quitar">✕</button>
+            </div>
+        `;
+        contenedor.appendChild(fila);
+    }
+
+    function eliminarFilaTamano(btn) {
+        const filas = document.querySelectorAll('#contenedorTamanos .fila-tamano');
+        if (filas.length > 1) {
+            btn.closest('.fila-tamano').remove();
+        }
+    }
+
+    function abrirModalEditarProducto(btn) {
+        resetearFormProducto();
+        document.getElementById('prodId').value = btn.dataset.id;
+        document.getElementById('prodNombre').value = btn.dataset.nombre;
+        document.getElementById('prodCategoria').value = btn.dataset.categoria;
+        document.getElementById('prodDescripcion').value = btn.dataset.descripcion;
+        document.getElementById('prodActivo').checked = btn.dataset.activo === 'true';
+        const primeraFila = document.querySelector('#contenedorTamanos .fila-tamano');
+        primeraFila.querySelector('select').value = btn.dataset.tamano;
+        primeraFila.querySelector('input[name$=".precio"]').value = btn.dataset.precio;
+        primeraFila.querySelector('input[name$=".stock"]').value = btn.dataset.stock;
+        primeraFila.querySelector('input[name$=".id"]').value = btn.dataset.tamanoId;
+        document.getElementById('btnAgregarTamano').hidden = true;
+        primeraFila.querySelector('.btn-eliminar-tamano').hidden = true;
+        document.getElementById('tituloModalProducto').textContent = 'Editar Producto';
+        document.getElementById('btnGuardarProducto').textContent = 'Guardar Cambios';
+        document.getElementById('modalProducto').classList.remove('hidden');
+    }
+</script>
+</body>
+</html>

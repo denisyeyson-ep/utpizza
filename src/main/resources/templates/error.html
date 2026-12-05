@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('UTPizza - Error')}"></head>
+<body data-theme="dark" class="min-h-screen flex items-center justify-center p-6">
+<main class="card-custom w-full max-w-lg text-center">
+    <p class="text-rose-500 text-5xl font-black mb-4" th:text="${status ?: 500}">500</p>
+    <h1 class="text-xl font-bold mb-3"
+        th:text="${status == 404} ? 'Página no encontrada' : 'Error en el sistema'">Error en el sistema</h1>
+    <p class="text-sm text-slate-400 mb-6"
+       th:text="${status == 404} ? 'La ruta solicitada no existe.' : 'La solicitud no pudo procesarse correctamente.'">
+        La solicitud no pudo procesarse correctamente.
+    </p>
+    <p th:if="${path}" class="text-xs text-slate-400 mb-6" th:text="|Ruta solicitada: ${path}|"></p>
+    <a th:href="@{/}" class="inline-block bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-4 rounded-lg">
+        Volver al inicio
+    </a>
+</main>
+</body>
+</html>

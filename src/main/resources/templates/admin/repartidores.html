@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('UTPizza - Repartidores')}"></head>
+<body data-theme="dark">
+<div class="app-layout">
+    <div th:replace="~{fragments/sidebar :: sidebar('repartidores')}"></div>
+    <div class="main-content">
+        <header class="top-navbar">
+            <h1 class="text-xl font-bold">Gestión de Repartidores</h1>
+            <div class="flex items-center gap-4">
+                <button id="themeToggle" class="p-2 text-sm border rounded-lg">🌓 Tema</button>
+                <span class="text-sm font-medium">Administrador</span>
+            </div>
+        </header>
+        <main class="content-body space-y-4">
+            <div class="flex justify-between items-center">
+                <p class="text-sm text-muted">Gestión de repartidores.</p>
+                <button type="button" onclick="abrirModalRepartidor()"
+                        class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                    + Nuevo Repartidor
+                </button>
+            </div>
+
+            <!-- Filtros y Búsqueda -->
+            <div class="card-custom grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+                <form th:action="@{/admin/repartidores}" method="get" class="flex flex-col sm:flex-row gap-3 min-w-0">
+                    <div class="flex-1 min-w-0">
+                        <label for="buscarRepartidor" class="block text-xs font-semibold mb-1">Buscar repartidores</label>
+                        <input id="buscarRepartidor" type="text" name="buscarRepartidor"
+                               th:value="${buscarRepartidor}"
+                               placeholder="Nombre, celular o estado"
+                               class="w-full bg-transparent border rounded-lg px-3 py-2 text-sm focus:outline-none">
+                    </div>
+                    <button type="submit"
+                            class="sm:self-end px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-sm font-medium transition-colors">
+                        Buscar
+                    </button>
+                </form>
+
+            </div>
+
+            <div class="card-custom">
+                <div class="table-container">
+                    <table class="table-custom">
+                        <thead>
+                        <tr>
+                            <th>Nombre Completo</th>
+                            <th>Celular</th>
+                            <th>Entregas</th>
+                            <th>Estado Actual</th>
+                            <th class="text-right">Acciones</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="repartidor : ${repartidores}">
+                            <td th:text="${repartidor.nombre}"></td>
+                            <td th:text="${repartidor.celular}"></td>
+                            <td><span th:text="${repartidor.cantEnviosPendientes}+' de 3'" class="badge-status badge-route"></span></td>
+
+                            <td><span th:text="${repartidor.estadoDelivery}" class="badge-status badge-route"></span></td>
+                            <td class="text-right space-x-2">
+                                <button type="button"
+                                        th:disabled="${!repartidor.activo}"
+                                        th:attr="data-id=${repartidor.id},data-nombre=${repartidor.nombre},data-celular=${repartidor.celular}"
+                                        onclick="abrirModalRepartidor(this)"
+                                        th:classappend="${!repartidor.activo} ? 'text-gray-400 cursor-not-allowed opacity-50' : 'text-blue-500 hover:underline cursor-pointer'">
+                                    Editar
+                                </button>
+
+                                <form th:if="${repartidor.activo}"
+                                      th:action="@{/admin/repartidores/desactivar/{id}(id=${repartidor.id})}"
+                                      method="post"
+                                      class="inline"
+                                      th:attr="data-nombre=${repartidor.nombre}"
+                                      onsubmit="return confirm('¿Seguro que deseas desactivar al repartidor ' + this.dataset.nombre + '?');">
+                                    <button type="submit" class="w-24 text-center text-rose-500 hover:underline">
+                                        Desactivar
+                                    </button>
+                                </form>
+
+                                <form th:if="${!repartidor.activo}"
+                                      th:action="@{/admin/repartidores/activar/{id}(id=${repartidor.id})}"
+                                      method="post"
+                                      class="inline">
+                                    <button type="submit" class="w-24 text-center text-green-500 hover:underline">
+                                        Activar
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- MODAL REPARTIDOR -->
+<div id="modalRepartidor" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 p-4">
+    <div class="card-custom w-full max-w-lg space-y-4 shadow-2xl">
+        <h2 id="tituloModalRepartidor" class="text-lg font-bold">Registrar nuevo repartidor</h2>
+        <form th:action="@{/admin/repartidores/guardar}" method="post" class="space-y-3 text-sm">
+            <input type="hidden" name="id" id="repartidorId">
+            <div>
+                <label class="block text-xs font-semibold mb-1">Nombre Completo</label>
+                <input type="text" name="nombre" id="repartidorNombre"
+                       class="w-full bg-transparent border rounded-lg p-2.5" placeholder="Ej. Carlos Mendoza">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold mb-1">Celular</label>
+                <input type="tel" name="celular" id="repartidorCelular"
+                       class="w-full bg-transparent border rounded-lg p-2.5" placeholder="Ej. 999 999 999">
+            </div>
+            <div class="flex justify-end gap-2 pt-3">
+                <button type="button" onclick="closeModal('modalRepartidor')" class="px-4 py-2 border rounded-lg">
+                    Cancelar
+                </button>
+                <button type="submit" id="btnGuardarRepartidor"
+                        class="px-4 py-2 bg-rose-600 text-white rounded-lg font-medium">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script th:src="@{/js/script.js}"></script>
+<script>
+    function openModal(id) {
+        document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.add('hidden');
+    }
+
+    function abrirModalRepartidor(btn = null) {
+        const esEdicion = Boolean(btn);
+        const inputNombre = document.getElementById('repartidorNombre');
+
+        document.getElementById('repartidorId').value = btn?.dataset.id ?? '';
+        inputNombre.value = btn?.dataset.nombre ?? '';
+        document.getElementById('repartidorCelular').value = btn?.dataset.celular ?? '';
+
+        document.getElementById('tituloModalRepartidor').textContent = esEdicion
+            ? 'Editar datos del repartidor'
+            : 'Registrar nuevo repartidor';
+
+        document.getElementById('btnGuardarRepartidor').textContent = esEdicion
+            ? 'Actualizar'
+            : 'Guardar';
+
+        openModal('modalRepartidor');
+        inputNombre.focus();
+    }
+</script>
+</body>
+</html>

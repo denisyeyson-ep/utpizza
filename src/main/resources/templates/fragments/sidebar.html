@@ -1,0 +1,53 @@
+<aside th:fragment="sidebar(activeMenu)" class="sidebar p-4 flex flex-col justify-between shrink-0">
+  <div>
+    <div class="sidebar-brand flex items-center gap-3 px-2 py-4">
+      <span class="sidebar-brand-icon text-2xl font-bold">🍕</span>
+      <span class="sidebar-brand-text text-2xl font-bold text-rose-500">UTPizza</span>
+    </div>
+    <nav class="mt-4 space-y-1 text-sm">
+      <a th:href="@{/admin/dashboard}"
+         title="Dashboard"
+         th:classappend="${activeMenu == 'dashboard'} ? 'bg-rose-600 text-white' : 'text-gray-400 hover:bg-slate-800'"
+         class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors">
+        <span class="sidebar-icon">📊</span>
+        <span class="sidebar-text">Dashboard</span>
+      </a>
+      <a th:href="@{/admin/productos}"
+         title="Productos"
+         th:classappend="${activeMenu == 'productos'} ? 'bg-rose-600 text-white' : 'text-gray-400 hover:bg-slate-800'"
+         class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors">
+        <span class="sidebar-icon">🍕</span>
+        <span class="sidebar-text">Productos</span>
+      </a>
+      <a th:href="@{/admin/repartidores}"
+         title="Repartidores"
+         th:classappend="${activeMenu == 'repartidores'} ? 'bg-rose-600 text-white' : 'text-gray-400 hover:bg-slate-800'"
+         class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors">
+        <span class="sidebar-icon">🛵</span>
+        <span class="sidebar-text">Repartidores</span>
+      </a>
+      <a th:href="@{/admin/zonas}"
+         title="Zonas y Tarifas"
+         th:classappend="${activeMenu == 'zonas'} ? 'bg-rose-600 text-white' : 'text-gray-400 hover:bg-slate-800'"
+         class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors">
+        <span class="sidebar-icon">📍</span>
+        <span class="sidebar-text">Zonas y Tarifas</span>
+      </a>
+      <a th:href="@{/admin/reportes}"
+         title="Reportes"
+         th:classappend="${activeMenu == 'reportes'} ? 'bg-rose-600 text-white' : 'text-gray-400 hover:bg-slate-800'"
+         class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors">
+        <span class="sidebar-icon">📈</span>
+        <span class="sidebar-text">Reportes</span>
+      </a>
+    </nav>
+  </div>
+  <div class="border-t border-slate-800 pt-4">
+    <form th:action="@{/logout}" method="post">
+      <button type="submit" title="Cambiar de Usuario" class="sidebar-logout-btn flex items-center gap-2 text-sm text-gray-400 hover:text-white px-2 py-1 w-full rounded-lg transition-colors">
+        <span class="sidebar-icon">🚪</span>
+        <span class="sidebar-text">Cambiar de Usuario</span>
+      </button>
+    </form>
+  </div>
+</aside>

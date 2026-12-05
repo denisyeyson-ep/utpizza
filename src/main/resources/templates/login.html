@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('UTPizza - Inicio de Sesión')}"></head>
+<body class="bg-[#0b0f17] text-gray-100 flex items-center justify-center min-h-screen">
+<div class="w-full max-w-md p-8 bg-[#111827] rounded-2xl shadow-2xl border border-gray-800">
+    <div class="text-center mb-6">
+        <span class="text-4xl">🍕</span>
+        <h1 class="text-2xl font-black text-rose-500 mt-2">UTPizza POS</h1>
+        <p class="text-xs text-gray-400 mt-1">Selecciona tu rol e identifícate para iniciar turno</p>
+    </div>
+
+    <form th:action="@{/login}" method="post" class="space-y-4 text-sm">
+        <div>
+            <label for="roleSelect" class="block font-semibold text-gray-300 mb-1">Rol de Acceso</label>
+            <select id="roleSelect" name="role"
+                    required
+                    class="w-full bg-[#0b0f17] border border-gray-800 rounded-lg p-3 text-white focus:border-rose-500 focus:outline-none">
+                <option th:each="role : ${roles}" th:value="${role.key}" th:text="${role.value}"></option>
+            </select>
+        </div>
+
+        <p th:if="${invalidRole}" class="text-rose-400">Selecciona un rol válido.</p>
+        <p th:if="${invalidRepartidor}" class="text-rose-400" role="alert">
+            Selecciona un repartidor activo para iniciar sesión.
+        </p>
+
+        <div id="repartidorField" hidden>
+            <label for="repartidorSelect" class="block font-semibold text-gray-300 mb-1">Repartidor</label>
+            <select id="repartidorSelect" name="repartidorId" disabled
+                    class="w-full bg-[#0b0f17] border border-gray-800 rounded-lg p-3 text-white focus:border-rose-500 focus:outline-none">
+                <option value="">Selecciona un repartidor activo</option>
+                <option th:each="repartidor : ${repartidoresActivos}"
+                        th:value="${repartidor.id}" th:text="${repartidor.nombre}"></option>
+            </select>
+            <p th:if="${#lists.isEmpty(repartidoresActivos)}" class="text-amber-400 text-xs mt-2">
+                No hay repartidores activos disponibles.
+            </p>
+        </div>
+
+        <button type="submit"
+                class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-lg transition-colors shadow-lg shadow-rose-950/50 mt-4">
+            Ingresar al Sistema
+        </button>
+
+        <div th:text="${messageFooter}"
+             class="items-center gap-2 text-sm text-gray-400 hover:text-white px-2 py-1"></div>
+    </form>
+</div>
+<script>
+    const roleSelect = document.getElementById('roleSelect');
+    const repartidorField = document.getElementById('repartidorField');
+    const repartidorSelect = document.getElementById('repartidorSelect');
+
+    function actualizarSelectorRepartidor() {
+        const esRepartidor = roleSelect.value === 'ROL_REPARTIDOR';
+        repartidorField.hidden = !esRepartidor;
+        repartidorSelect.disabled = !esRepartidor;
+        repartidorSelect.required = esRepartidor;
+    }
+
+    roleSelect.addEventListener('change', actualizarSelectorRepartidor);
+    actualizarSelectorRepartidor();
+</script>
+<script th:src="@{/js/script.js}"></script>
+</body>
+</html>

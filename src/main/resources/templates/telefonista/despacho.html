@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('UTPizza - Despacho y Asignación')}"></head>
+<body data-theme="dark">
+<div class="app-layout">
+    <aside class="sidebar p-4 flex flex-col justify-between shrink-0">
+        <div>
+            <div class="sidebar-brand flex items-center gap-3 px-2 py-4">
+                <span class="sidebar-brand-icon text-2xl font-bold">🍕</span>
+                <span class="sidebar-brand-text text-2xl font-bold text-rose-500">UTPizza</span>
+            </div>
+            <div class="sidebar-role-badge mt-2 px-2 py-1 bg-slate-800 text-xs font-semibold rounded text-cyan-400">ROL: TELEFONISTA</div>
+            <nav class="mt-6 space-y-1 text-sm">
+                <a th:href="@{/telefonista/dashboard}"
+                   title="Tomar Pedido"
+                   class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-slate-800 font-medium">
+                    <span class="sidebar-icon">📱</span>
+                    <span class="sidebar-text">Tomar Pedido</span>
+                </a>
+                <a th:href="@{/telefonista/despacho}"
+                   title="Despacho y Asignación"
+                   class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg bg-rose-600 text-white font-medium">
+                    <span class="sidebar-icon">🚀</span>
+                    <span class="sidebar-text">Despacho y Asignación</span>
+                </a>
+                <a th:href="@{/telefonista/seguimiento}"
+                   title="Seguimiento"
+                   class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-slate-800 font-medium">
+                    <span class="sidebar-icon">📍</span>
+                    <span class="sidebar-text">Seguimiento</span>
+                </a>
+            </nav>
+        </div>
+        <form th:action="@{/logout}" method="post" class="border-t border-slate-800 pt-4">
+            <button type="submit" title="Cambiar Usuario" class="sidebar-logout-btn flex items-center gap-2 text-sm text-gray-400 hover:text-white px-2 py-1 w-full rounded-lg transition-colors">
+                <span class="sidebar-icon">🚪</span>
+                <span class="sidebar-text">Cambiar Usuario</span>
+            </button>
+        </form>
+    </aside>
+
+    <div class="main-content">
+        <header class="top-navbar">
+            <div>
+                <h1 class="text-xl font-bold">Despacho y asignación</h1>
+                <p class="text-xs text-muted">Asigna pedidos listos a repartidores activos con cupo disponible.</p>
+            </div>
+            <button id="themeToggle" class="p-2 text-sm border rounded-lg hover:bg-slate-800">🌓 Tema</button>
+        </header>
+
+        <main class="content-body space-y-6">
+            <div th:if="${mensajeDespacho}" role="status"
+                 class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400"
+                 th:text="${mensajeDespacho}"></div>
+            <div th:if="${errorDespacho}" role="alert"
+                 class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-400"
+                 th:text="${errorDespacho}"></div>
+
+            <section class="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-label="Resumen de despacho">
+                <div class="card-custom">
+                    <p class="text-xs text-muted uppercase font-semibold">Listos por asignar</p>
+                    <p class="text-3xl font-black mt-2 text-emerald-400" th:text="${#lists.size(pedidosParaDespacho)}">0</p>
+                </div>
+                <div class="card-custom">
+                    <p class="text-xs text-muted uppercase font-semibold">Repartidores con cupo</p>
+                    <p class="text-3xl font-black mt-2 text-amber-400" th:text="${cantidadRepartidoresDisponibles}">0</p>
+                </div>
+                <div class="card-custom">
+                    <p class="text-xs text-muted uppercase font-semibold">Asignados / en ruta</p>
+                    <p class="text-3xl font-black mt-2 text-blue-400" th:text="${cantidadPedidosEnRuta}">0</p>
+                </div>
+            </section>
+
+            <section class="card-custom space-y-4" aria-labelledby="pedidosListosTitulo">
+                <div>
+                    <h2 id="pedidosListosTitulo" class="text-base font-bold">Pedidos listos para despacho</h2>
+                    <p class="text-xs text-muted mt-1">Solo se muestran pedidos delivery listos y aún sin repartidor.</p>
+                </div>
+                <div class="table-container">
+                    <table class="table-custom">
+                        <thead>
+                        <tr>
+                            <th>Pedido / Hora</th>
+                            <th>Cliente</th>
+                            <th>Dirección / Zona</th>
+                            <th>Pedido</th>
+                            <th>Total</th>
+                            <th>Repartidor</th>
+                            <th>Acción</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="pedido : ${pedidosParaDespacho}">
+                            <td>
+                                <p class="font-bold" th:text="${pedido.codigo}"></p>
+                                <p class="text-xs text-muted"
+                                   th:text="${pedido.fechaCreacion.toLocalTime()}"></p>
+                            </td>
+                            <td>
+                                <p class="font-semibold" th:text="${pedido.cliente.nombre}"></p>
+                                <a class="text-xs text-rose-400 hover:underline"
+                                   th:href="|tel:${pedido.cliente.celular}|"
+                                   th:text="${pedido.cliente.celular}"></a>
+                            </td>
+                            <td>
+                                <p th:text="${pedido.direccionEntrega}"></p>
+                                <p class="text-xs text-muted"
+                                   th:text="|${pedido.zonaDelivery.nombre} · S/ ${#numbers.formatDecimal(pedido.costoEnvio, 1, 2)} envío|"></p>
+                            </td>
+                            <td>
+                                <ul class="space-y-1 text-xs">
+                                    <li th:each="detalle : ${pedido.detalles}"
+                                        th:text="|${detalle.cantidad} × ${detalle.productoTamano.producto.nombre} (${detalle.productoTamano.tamano})|"></li>
+                                </ul>
+                            </td>
+                            <td class="font-bold" th:text="|S/ ${#numbers.formatDecimal(pedido.total, 1, 2)}|"></td>
+                            <td>
+                                <form th:id="|asignar-${pedido.id}|"
+                                      th:action="@{/telefonista/despacho/pedidos/{id}/asignar(id=${pedido.id})}"
+                                      method="post">
+                                    <select name="repartidorId" required
+                                            class="w-full min-w-44 bg-transparent border rounded-lg p-2 text-xs">
+                                        <option value="" selected disabled>Seleccionar</option>
+                                        <option th:each="repartidor : ${repartidoresDisponibles}"
+                                                th:value="${repartidor.id}"
+                                                th:text="|${repartidor.nombre} · ${repartidor.cantEnviosPendientes}/3 activos|"></option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td>
+                                <button type="submit" th:attr="form=|asignar-${pedido.id}|"
+                                        th:disabled="${#lists.isEmpty(repartidoresDisponibles)}"
+                                        class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-semibold whitespace-nowrap">
+                                    Asignar
+                                </button>
+                                <a class="block text-xs text-blue-400 hover:underline mt-2"
+                                   th:href="@{/telefonista/seguimiento}">Seguimiento</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(pedidosParaDespacho)}">
+                            <td colspan="7" class="text-center text-muted py-8">
+                                No hay pedidos listos pendientes de asignación.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p th:if="${!#lists.isEmpty(pedidosParaDespacho) and #lists.isEmpty(repartidoresDisponibles)}"
+                   class="text-sm text-amber-400">
+                    No hay repartidores activos con cupo. Cada repartidor puede tener hasta 3 pedidos asignados.
+                </p>
+            </section>
+
+            <section class="card-custom space-y-4" aria-labelledby="rutaTitulo">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 id="rutaTitulo" class="text-base font-bold">Pedidos asignados y en ruta</h2>
+                        <p class="text-xs text-muted mt-1">Pedidos asignados que esperan salida y pedidos ya iniciados.</p>
+                    </div>
+                    <a th:href="@{/telefonista/seguimiento}" class="text-xs text-rose-400 hover:underline">Ver seguimiento completo →</a>
+                </div>
+                <div class="table-container">
+                    <table class="table-custom">
+                        <thead>
+                        <tr><th>Pedido</th><th>Cliente</th><th>Repartidor</th><th>Dirección</th><th>Total</th><th>Estado</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="pedido : ${pedidosEnRuta}">
+                            <td class="font-bold" th:text="${pedido.codigo}"></td>
+                            <td>
+                                <p th:text="${pedido.cliente.nombre}"></p>
+                                <p class="text-xs text-muted" th:text="${pedido.cliente.celular}"></p>
+                            </td>
+                            <td th:text="${pedido.repartidor.nombre}"></td>
+                            <td th:text="|${pedido.zonaDelivery.nombre}: ${pedido.direccionEntrega}|"></td>
+                            <td class="font-bold" th:text="|S/ ${#numbers.formatDecimal(pedido.total, 1, 2)}|"></td>
+                            <td>
+                                <span class="badge-status"
+                                      th:classappend="${pedido.estado.name() == 'EN_REPARTO'} ? 'badge-route' : 'badge-ready'"
+                                      th:text="${pedido.estado.name() == 'EN_REPARTO' ? 'En reparto' : 'Listo para salir'}"></span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(pedidosEnRuta)}">
+                            <td colspan="6" class="text-center text-muted py-6">No hay pedidos asignados o en ruta.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/script.js}"></script>
+</body>
+</html>

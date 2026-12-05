@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head th:replace="~{fragments/head :: head('UTPizza - Cocina')}"></head>
+<body data-theme="dark">
+<div class="app-layout">
+    <aside class="sidebar p-4 flex flex-col justify-between shrink-0">
+        <div>
+            <div class="sidebar-brand flex items-center gap-3 px-2 py-4">
+                <span class="sidebar-brand-icon text-2xl font-bold">🍕</span>
+                <span class="sidebar-brand-text text-2xl font-bold text-rose-500">UTPizza</span>
+            </div>
+            <div class="sidebar-role-badge mt-2 px-2 py-1 bg-amber-950/80 text-xs font-semibold rounded text-amber-400">ROL: COCINERO</div>
+        </div>
+        <form th:action="@{/logout}" method="post" class="border-t border-slate-800 pt-4">
+            <button type="submit" title="Cambiar Usuario" class="sidebar-logout-btn flex items-center gap-2 text-sm text-gray-400 hover:text-white px-2 py-1 w-full rounded-lg transition-colors">
+                <span class="sidebar-icon">🚪</span>
+                <span class="sidebar-text">Cambiar Usuario</span>
+            </button>
+        </form>
+    </aside>
+
+    <div class="main-content">
+        <header class="top-navbar">
+            <div>
+                <h1 class="text-xl font-bold">Pantalla de cocina</h1>
+                <p class="text-xs text-muted">Pedidos recibidos y en preparación, ordenados por llegada.</p>
+            </div>
+            <button id="themeToggle" class="p-2 text-sm border rounded-lg hover:bg-slate-800">🌓 Tema</button>
+        </header>
+
+        <main class="content-body space-y-5">
+            <div th:if="${mensajeCocina}" role="status"
+                 class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400"
+                 th:text="${mensajeCocina}"></div>
+            <div th:if="${errorCocina}" role="alert"
+                 class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-400"
+                 th:text="${errorCocina}"></div>
+
+            <section aria-labelledby="pedidosActivosTitulo">
+                <div class="flex items-center justify-between gap-3 mb-3">
+                    <h2 id="pedidosActivosTitulo" class="text-base font-bold">Cola de preparación</h2>
+                    <span class="badge-status badge-pending" th:text="|${#lists.size(pedidosCocina)} pedidos activos|">0 pedidos activos</span>
+                </div>
+                <div th:if="${!#lists.isEmpty(pedidosCocina)}"
+                     class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
+                    <article th:each="pedido : ${pedidosCocina}"
+                             class="card-custom space-y-4 border-l-4"
+                             th:classappend="${pedido.estado.name() == 'RECIBIDO'} ? 'border-l-amber-500' : 'border-l-blue-500'">
+                        <div class="flex justify-between items-start gap-3">
+                            <div>
+                                <h3 class="font-bold text-base" th:text="${pedido.codigo}">PED-000</h3>
+                                <p class="text-xs text-muted"
+                                   th:text="${pedido.fechaCreacion.toLocalTime()}">00:00</p>
+                            </div>
+                            <span class="badge-status"
+                                  th:classappend="${pedido.estado.name() == 'RECIBIDO'} ? 'badge-pending' : 'badge-kitchen'"
+                                  th:text="${pedido.estado.name() == 'RECIBIDO' ? 'Nuevo' : 'En preparación'}">
+                                Estado
+                            </span>
+                        </div>
+
+                        <div class="rounded-lg border p-3 space-y-1">
+                            <p class="text-sm font-semibold" th:text="${pedido.cliente.nombre}">Cliente</p>
+                            <p class="text-xs text-muted" th:text="${pedido.cliente.celular}">Teléfono</p>
+                            <p class="text-xs text-muted" th:if="${pedido.tipoAtencion.name() == 'DELIVERY'}"
+                               th:text="|Delivery · ${pedido.direccionEntrega}|"></p>
+                            <p class="text-xs text-muted" th:if="${pedido.tipoAtencion.name() == 'SALON'}"
+                               th:text="|Salón · Mesa ${pedido.numeroMesa}|"></p>
+                        </div>
+
+                        <ul class="divide-y text-sm" style="border-color: var(--border-color);">
+                            <li th:each="detalle : ${pedido.detalles}" class="flex justify-between gap-3 py-2">
+                                <span th:text="|${detalle.cantidad} × ${detalle.productoTamano.producto.nombre} (${detalle.productoTamano.tamano})|"></span>
+                                <span class="text-muted whitespace-nowrap"
+                                      th:text="|S/ ${#numbers.formatDecimal(detalle.subtotal(), 1, 2)}|"></span>
+                            </li>
+                        </ul>
+
+                        <form th:if="${pedido.estado.name() == 'RECIBIDO'}"
+                              th:action="@{/cocina/pedidos/{id}/preparar(id=${pedido.id})}" method="post">
+                            <button type="submit"
+                                    class="w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-lg text-sm font-bold">
+                                Iniciar preparación
+                            </button>
+                        </form>
+                        <form th:if="${pedido.estado.name() == 'EN_PREPARACION'}"
+                              th:action="@{/cocina/pedidos/{id}/listo(id=${pedido.id})}" method="post">
+                            <button type="submit"
+                                    class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-sm font-bold">
+                                ✓ Marcar listo para despacho
+                            </button>
+                        </form>
+                    </article>
+                </div>
+                <div th:if="${#lists.isEmpty(pedidosCocina)}" class="card-custom text-center py-10">
+                    <p class="text-3xl mb-2">🍕</p>
+                    <p class="font-semibold">La cola está vacía</p>
+                    <p class="text-sm text-muted mt-1">Los nuevos pedidos aparecerán aquí.</p>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/script.js}"></script>
+</body>
+</html>
